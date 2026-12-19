@@ -6,7 +6,7 @@ mod menu;
 mod protocol;
 mod state;
 
-use chatark_core::hook::{claude_settings_path, prune_stale_tmp};
+use chatark_core::hook::{agy_hooks_path, claude_settings_path, codex_hooks_path, prune_stale_tmp};
 use chatark_shared::{ThemeChangedPayload, CONVO_SCHEME};
 use state::AppState;
 use tauri::{Emitter, Manager, RunEvent, Theme, WindowEvent};
@@ -114,6 +114,8 @@ pub fn run() {
             });
             std::thread::spawn(|| {
                 prune_stale_tmp(&claude_settings_path());
+                prune_stale_tmp(&codex_hooks_path());
+                prune_stale_tmp(&agy_hooks_path());
             });
 
             let _ = main_win.show();

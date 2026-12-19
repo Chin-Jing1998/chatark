@@ -4,14 +4,12 @@ use crate::state::AppState;
 use chatark_core::app_paths::current_platform;
 use chatark_core::backfill::{find_unexported, import_package_dir, reexport_sessions};
 use chatark_core::fs::sensitive_roots::is_dangerous_root;
-use chatark_core::hook::{
-    claude_settings_path, codex_config_path, get_hook_status, install_hook, uninstall_hook,
-};
+use chatark_core::hook::{get_hook_status_all, install_hooks, uninstall_hooks, HookPaths};
 use chatark_shared::{
     ConfirmOptions, ConversationDetail, ConversationRecord, ConversationSummary, ErrorCode,
-    FileKind, HookStatus, ImportResult, ListQuery, ListResult, MigrationOutcome, NativeFilePreview,
-    OpResult, OrgMetaPatch, ReexportResult, RelocateResult, RescanSummary, SearchHit,
-    ThemeChangedPayload, ThemeMode, UnexportedSession,
+    FileKind, HookStatus, HookTarget, ImportResult, ListQuery, ListResult, MigrationOutcome,
+    NativeFilePreview, OpResult, OrgMetaPatch, ReexportResult, RelocateResult, RescanSummary,
+    SearchHit, ThemeChangedPayload, ThemeMode, UnexportedSession,
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -382,9 +380,9 @@ pub async fn backfill_import(
 
 #[tauri::command]
 pub fn hook_status(state: State<'_, AppState>) -> HookStatus {
-    get_hook_status(
-        &claude_settings_path(),
-        &codex_config_path(),
+    let paths = HookPaths::default_paths();
+    get_hook_status_all(
+        &paths,
         &state.exec_path,
         state.library.user_data(),
         state.is_packaged,
@@ -394,12 +392,14 @@ pub fn hook_status(state: State<'_, AppState>) -> HookStatus {
 #[tauri::command]
 pub async fn hook_install(
     replace_python: bool,
+    target: Option<HookTarget>,
     state: State<'_, AppState>,
 ) -> Result<OpResult<HookStatus>, String> {
+    let paths = HookPaths::default_paths();
     Ok(
-        match install_hook(
-            &claude_settings_path(),
-            &codex_config_path(),
+        match install_hooks(
+            &paths,
+            target.unwrap_or(HookTarget::All),
             &state.exec_path,
             state.library.user_data(),
             state.is_packaged,
@@ -414,11 +414,15 @@ pub async fn hook_install(
 }
 
 #[tauri::command]
-pub async fn hook_uninstall(state: State<'_, AppState>) -> Result<OpResult<HookStatus>, String> {
+pub async fn hook_uninstall(
+    target: Option<HookTarget>,
+    state: State<'_, AppState>,
+) -> Result<OpResult<HookStatus>, String> {
+    let paths = HookPaths::default_paths();
     Ok(
-        match uninstall_hook(
-            &claude_settings_path(),
-            &codex_config_path(),
+        match uninstall_hooks(
+            &paths,
+            target.unwrap_or(HookTarget::All),
             &state.exec_path,
             state.library.user_data(),
             state.is_packaged,

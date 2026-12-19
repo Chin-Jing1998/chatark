@@ -45,7 +45,7 @@ struct CooldownData {
 static COOLDOWN_MEMO: Lazy<Mutex<Option<(PathBuf, i64)>>> = Lazy::new(|| Mutex::new(None));
 
 static POLLUTION_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(?i)^(Analyze this conversation|Below is a conversation log|Below is a conversation|Please analyze|Analyze the|你是对话标题生成器|为下面\s*\d+\s*个对话各生成)")
+    Regex::new(r"(?i)^(Analyze this conversation|Below is a conversation log|Below is a conversation|Please analyze|Analyze the|你是对话标题生成器|你是\s*(?:Antigravity|Codex|Claude)?\s*会话标题编辑器|为下面\s*\d+\s*个对话各生成)")
         .expect("valid pollution regex")
 });
 
@@ -522,4 +522,20 @@ pub fn sample_event_text(events: &[EventData], max_chars: usize) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detects_internal_title_editor_prompts_as_polluted() {
+        assert!(is_polluted_prompt(
+            "你是 Antigravity 会话标题编辑器。只依据输入 JSON 返回 JSON，不调用任何工具。"
+        ));
+        assert!(is_polluted_prompt(
+            "你是对话标题生成器。根据下面内容生成标题"
+        ));
+        assert!(!is_polluted_prompt("帮我检查三端自动导出钩子的生效状态"));
+    }
 }

@@ -2,9 +2,9 @@
 //! 作者：Chin_Jing1998；修订日期：2026-12-19（北京时间）。
 
 use chatark_shared::{
-    ConfirmOptions, ConversationDetail, ConversationSummary, HookStatus, ImportResult, ListQuery,
-    ListResult, MigrationOutcome, NativeFilePreview, OpResult, OrgMetaPatch, ReexportResult,
-    RelocateResult, RescanSummary, SearchHit, ThemeMode, UnexportedSession,
+    ConfirmOptions, ConversationDetail, ConversationSummary, HookStatus, HookTarget, ImportResult,
+    ListQuery, ListResult, MigrationOutcome, NativeFilePreview, OpResult, OrgMetaPatch,
+    ReexportResult, RelocateResult, RescanSummary, SearchHit, ThemeMode, UnexportedSession,
 };
 use js_sys::{Function, Object, Promise, Reflect};
 use serde::{de::DeserializeOwned, Serialize};
@@ -271,17 +271,32 @@ pub async fn hook_status() -> Result<HookStatus, String> {
     invoke_no_args("hook_status").await
 }
 
-pub async fn hook_install(replace_python: bool) -> Result<OpResult<HookStatus>, String> {
+pub async fn hook_install(
+    target: HookTarget,
+    replace_python: bool,
+) -> Result<OpResult<HookStatus>, String> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct Args {
+        target: HookTarget,
         replace_python: bool,
     }
-    invoke("hook_install", &Args { replace_python }).await
+    invoke(
+        "hook_install",
+        &Args {
+            target,
+            replace_python,
+        },
+    )
+    .await
 }
 
-pub async fn hook_uninstall() -> Result<OpResult<HookStatus>, String> {
-    invoke_no_args("hook_uninstall").await
+pub async fn hook_uninstall(target: HookTarget) -> Result<OpResult<HookStatus>, String> {
+    #[derive(Serialize)]
+    struct Args {
+        target: HookTarget,
+    }
+    invoke("hook_uninstall", &Args { target }).await
 }
 
 pub async fn ui_confirm(opts: ConfirmOptions) -> Result<bool, String> {

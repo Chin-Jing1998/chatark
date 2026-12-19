@@ -1,6 +1,7 @@
-//! 流式 JSONL 解析器（逐行容错、坏行计数不中断，自动适配 Codex 转录）。
+//! 流式 JSONL 解析器（逐行容错、坏行计数不中断，自动适配 Codex 与 AGY 转录）。
 
 use crate::error::CoreResult;
+use crate::exporter::agy_export::{is_agy_transcript, normalize_agy_records, AgyNormalizeOptions};
 use crate::exporter::codex::{is_codex_transcript, normalize_codex_records, CodexNormalizeOptions};
 use crate::exporter::types::{ParseResult, RawRecord};
 use chatark_shared::{ParseStats, SourceClient};
@@ -39,6 +40,19 @@ fn finalize(records: Vec<RawRecord>, stats: ParseStats, source_path: Option<&str
             records: normalized,
             stats,
             source_client: SourceClient::Codex,
+        }
+    } else if is_agy_transcript(&records) {
+        let normalized = normalize_agy_records(
+            &records,
+            AgyNormalizeOptions {
+                source_path,
+                ..Default::default()
+            },
+        );
+        ParseResult {
+            records: normalized,
+            stats,
+            source_client: SourceClient::Agy,
         }
     } else {
         ParseResult {

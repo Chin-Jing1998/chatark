@@ -1,5 +1,6 @@
 //! 规范化中间表示：将原始 JSONL 记录流转为 Conversation / EventData。
 
+use crate::exporter::agy_export::{is_agy_transcript, normalize_agy_records, AgyNormalizeOptions};
 use crate::exporter::codex::{is_codex_transcript, normalize_codex_records, CodexNormalizeOptions};
 use crate::exporter::paths::TRUNCATE_LIMIT_DATA;
 use crate::exporter::types::{
@@ -48,6 +49,15 @@ pub fn build_conversation(records: &[RawRecord], opts: &BuildOptions) -> Convers
         owned_normalized = normalize_codex_records(
             records,
             CodexNormalizeOptions {
+                source_path: opts.source_path.as_deref(),
+                ..Default::default()
+            },
+        );
+        &owned_normalized
+    } else if is_agy_transcript(records) {
+        owned_normalized = normalize_agy_records(
+            records,
+            AgyNormalizeOptions {
                 source_path: opts.source_path.as_deref(),
                 ..Default::default()
             },

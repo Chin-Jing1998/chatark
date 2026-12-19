@@ -5,6 +5,7 @@
 .serena/
 claude code对话记录/
 codex对话记录/
+agy对话记录/
 design/
 rust/target/
 rust/crates/chatark-ui/dist/

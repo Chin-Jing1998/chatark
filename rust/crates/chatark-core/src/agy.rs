@@ -98,6 +98,58 @@ fn decode_workspace_cwd(workspace_uris_json: &str) -> String {
     fallback
 }
 
+/// 单条 AGY 会话的轻量摘要元数据（供自动导出过滤子代理、取标题与回退工作区）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AgySummaryInfo {
+    pub title: String,
+    pub cwd: String,
+    pub is_subagent: bool,
+}
+
+/// 严格只读查询单条 AGY 会话的摘要信息；数据库缺失或查无此记录返回 None。
+pub fn load_agy_summary_info(agy_root: &Path, conversation_id: &str) -> Option<AgySummaryInfo> {
+    if conversation_id.is_empty()
+        || !conversation_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return None;
+    }
+    let db = agy_summaries_db(agy_root);
+    if !db.is_file() {
+        return None;
+    }
+    let sql = format!(
+        "SELECT conversation_id, \
+         COALESCE(title, '') AS title, \
+         COALESCE(preview, '') AS preview, \
+         COALESCE(step_count, 0) AS step_count, \
+         COALESCE(last_modified_time, '') AS last_modified_time, \
+         COALESCE(workspace_uris, '[]') AS workspace_uris, \
+         COALESCE(parent_conversation_id, '') AS parent_conversation_id, \
+         COALESCE(nesting_depth, 0) AS nesting_depth \
+         FROM conversation_summaries \
+         WHERE conversation_id = '{conversation_id}' LIMIT 1;"
+    );
+    let out = Command::new("sqlite3")
+        .arg("-readonly")
+        .arg("-json")
+        .arg(&db)
+        .arg(sql)
+        .output()
+        .ok()?;
+    if !out.status.success() || out.stdout.is_empty() {
+        return None;
+    }
+    let rows: Vec<AgyDbRow> = serde_json::from_slice(&out.stdout).ok()?;
+    let row = rows.into_iter().next()?;
+    Some(AgySummaryInfo {
+        title: clean_title(&row.title),
+        cwd: decode_workspace_cwd(&row.workspace_uris),
+        is_subagent: !row.parent_conversation_id.trim().is_empty() || row.nesting_depth > 0,
+    })
+}
+
 /// 通过系统 sqlite3 以严格只读模式读取 conversation_summaries 表；缺失或失败时返回空映射。
 fn load_summaries_map(agy_root: &Path) -> HashMap<String, AgyDbRow> {
     let db = agy_summaries_db(agy_root);

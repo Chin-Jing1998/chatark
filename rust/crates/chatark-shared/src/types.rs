@@ -641,8 +641,34 @@ pub struct ImportResult {
     pub message: Option<String>,
 }
 
-/// 自动导出钩子状态。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// 钩子安装/卸载目标端。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HookTarget {
+    #[default]
+    All,
+    Claude,
+    Codex,
+    Agy,
+}
+
+/// 单个 Agent 端的自动导出钩子状态。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentHookStatus {
+    pub installed: bool,
+    pub needs_update: bool,
+    pub config_path: String,
+    #[serde(default)]
+    pub events: Vec<String>,
+    #[serde(default)]
+    pub archive_dir: String,
+    #[serde(default)]
+    pub requires_trust_hint: bool,
+}
+
+/// 自动导出钩子状态（覆盖 Claude Code / Codex / Antigravity 三端）。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HookStatus {
     pub installed: bool,
@@ -652,6 +678,12 @@ pub struct HookStatus {
     pub log_exists: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub codex_installed: Option<bool>,
+    #[serde(default)]
+    pub claude: AgentHookStatus,
+    #[serde(default)]
+    pub codex: AgentHookStatus,
+    #[serde(default)]
+    pub agy: AgentHookStatus,
 }
 
 /// 补录进度。

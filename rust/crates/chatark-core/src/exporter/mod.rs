@@ -1,5 +1,6 @@
-//! 内置双端（Claude Code / Codex）导出器流水线。
+//! 内置三端（Claude Code / Codex / Antigravity）导出器流水线。
 
+pub mod agy_export;
 pub mod classifier;
 pub mod codex;
 pub mod engine;

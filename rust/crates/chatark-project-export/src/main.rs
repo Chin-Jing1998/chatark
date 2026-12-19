@@ -181,7 +181,7 @@ async fn run() -> anyhow::Result<()> {
     }
 
     let input = read_stdin_input().await?;
-    if input.hook_event_name != "SessionEnd" {
+    if !matches!(input.hook_event_name.as_str(), "SessionEnd" | "Stop") {
         return Ok(());
     }
     let state_dir = resolve_state_dir(Some(&input.transcript_path));
