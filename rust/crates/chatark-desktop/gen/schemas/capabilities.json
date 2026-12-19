@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"ChatArk 主窗口权限集合","local":true,"windows":["main"],"permissions":["core:default","dialog:default","opener:default"]}}

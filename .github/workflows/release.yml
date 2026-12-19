@@ -1,87 +1,62 @@
-name: 构建安装包
+name: 构建 Rust 桌面安装包
 
-# 触发：手动运行，或推送 v* tag 时自动出 Release
-# 平台：macOS 与 Windows（各含 x64 与 arm64）；Linux 产物需自行 npm run dist:linux
+# 手动触发构建 macOS 与 Windows 安装包（纯 Rust Tauri 2 + Leptos WASM）
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - 'v*'
 
 permissions:
-  contents: write # 允许创建 Release、上传产物
+  contents: write
 
 jobs:
   build:
     name: 打包 ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 45
     strategy:
-      # 一个平台失败不应连累其余两个——三份产物相互独立
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            label: Windows
-            platform: win
-            patterns: |
-              release/*.exe
-              release/*.blockmap
           - os: macos-latest
-            label: macOS
-            platform: mac
-            patterns: |
-              release/*.dmg
-              release/*.blockmap
+            label: macOS-arm64
+            target: aarch64-apple-darwin
+            bundles: dmg
+            artifact_glob: rust/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+          - os: macos-15-intel
+            label: macOS-x64
+            target: x86_64-apple-darwin
+            bundles: dmg
+            artifact_glob: rust/target/x86_64-apple-darwin/release/bundle/dmg/*.dmg
+          - os: windows-latest
+            label: Windows-x64
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
+            artifact_glob: rust/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
 
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 配置 Node
-        uses: actions/setup-node@v4
+      - name: 安装 Rust 工具链与 WASM 目标
+        uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: 24
-          cache: npm
+          targets: wasm32-unknown-unknown,${{ matrix.target }}
 
-      - name: 安装依赖
-        run: npm ci
+      - name: 安装 trunk 与 tauri-cli
+        uses: taiki-e/install-action@v2
+        with:
+          tool: trunk,tauri-cli
 
-      - name: 编译渲染/主/预加载
-        run: npm run build
+      - name: 单元测试与静态检查
+        working-directory: rust
+        run: cargo test --workspace
 
-      - name: 打包 ${{ matrix.label }}（x64 + arm64）
-        # 无原生模块，两个架构均为纯替换 Electron 运行时，可在单一 runner 上交叉产出
-        run: npx electron-builder --${{ matrix.platform }} --x64 --arm64 --publish never
-        env:
-          # 无签名证书：显式关掉自动查找，避免 macOS 上因找不到身份而报错中断
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: 构建 Tauri 2 安装包
+        working-directory: rust/crates/chatark-desktop
+        run: cargo tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
 
-      - name: 上传构建产物（每次运行均保留）
+      - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
           name: ChatArk-${{ matrix.label }}
-          path: ${{ matrix.patterns }}
+          path: ${{ matrix.artifact_glob }}
           if-no-files-found: error
-
-  release:
-    name: 汇总发布
-    needs: build
-    # 仅 tag 触发时发布；即使个别平台构建失败，也把已成功的产物发出去
-    if: startsWith(github.ref, 'refs/tags/') && !cancelled()
-    runs-on: ubuntu-latest
-    steps:
-      - name: 下载全部平台产物
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: 列出待发布文件
-        run: ls -lh dist/
-
-      - name: 发布 Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/**
-          fail_on_unmatched_files: true

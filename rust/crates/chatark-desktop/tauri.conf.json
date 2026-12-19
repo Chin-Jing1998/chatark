@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ChatArk",
+  "version": "0.5.0",
+  "identifier": "com.chatark.desktop",
+  "build": {
+    "beforeDevCommand": "bash -c 'if [ -f ../scripts/cargo-env.sh ]; then source ../scripts/cargo-env.sh && cd chatark-ui; elif [ -f scripts/cargo-env.sh ]; then source scripts/cargo-env.sh && cd crates/chatark-ui; else source ../../scripts/cargo-env.sh && cd ../chatark-ui; fi && trunk serve --port 1420'",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "bash -c 'if [ -f ../scripts/cargo-env.sh ]; then source ../scripts/cargo-env.sh && cd chatark-ui; elif [ -f scripts/cargo-env.sh ]; then source scripts/cargo-env.sh && cd crates/chatark-ui; else source ../../scripts/cargo-env.sh && cd ../chatark-ui; fi && trunk build --release'",
+    "frontendDist": "../chatark-ui/dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "ChatArk",
+        "width": 1320,
+        "height": 860,
+        "minWidth": 960,
+        "minHeight": 620,
+        "visible": true,
+        "transparent": true,
+        "decorations": true,
+        "hiddenTitle": true,
+        "titleBarStyle": "Overlay",
+        "trafficLightPosition": {
+          "x": 16.0,
+          "y": 24.0
+        }
+      }
+    ],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self' tauri: http://tauri.localhost https://tauri.localhost 'wasm-unsafe-eval' 'unsafe-inline'; style-src 'self' tauri: http://tauri.localhost https://tauri.localhost 'unsafe-inline'; img-src 'self' tauri: http://tauri.localhost https://tauri.localhost data: blob:; font-src 'self' tauri: http://tauri.localhost https://tauri.localhost data:; connect-src 'self' tauri: http://tauri.localhost https://tauri.localhost ipc: http://ipc.localhost https://ipc.localhost; frame-src convo: http://convo.localhost; base-uri 'none'; form-action 'none'; object-src 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

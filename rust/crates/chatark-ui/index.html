@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ChatArk</title>
+    <link data-trunk rel="css" href="styles/app.css" />
+    <link data-trunk rel="rust" data-wasm-opt="0" />
+    <script>
+      ;(function () {
+        try {
+          var m = localStorage.getItem('platform-theme') || 'system'
+          var dark =
+            m === 'dark' ||
+            (m === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.classList.toggle('dark', dark)
+          var scheme = localStorage.getItem('chatark-ui-scheme') || 'm3e'
+          document.documentElement.dataset.scheme = scheme
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body></body>
+</html>

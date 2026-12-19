@@ -1,0 +1,39 @@
+[package]
+name = "chatark-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+chatark-shared.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+percent-encoding.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+regex.workspace = true
+once_cell.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+hex.workspace = true
+chrono.workspace = true
+chrono-tz.workspace = true
+dirs.workspace = true
+notify.workspace = true
+notify-debouncer-mini.workspace = true
+trash.workspace = true
+pulldown-cmark.workspace = true
+syntect.workspace = true
+http.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

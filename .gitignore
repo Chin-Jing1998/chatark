@@ -1,15 +1,10 @@
-node_modules/
-out/
-dist/
 *.log
 .DS_Store
-.vite/
-release/
-coverage/
-*.tsbuildinfo
 .agents/
 .codex/
 .serena/
 claude code对话记录/
 codex对话记录/
-docs/design/*/shots/
+design/
+rust/target/
+rust/crates/chatark-ui/dist/
